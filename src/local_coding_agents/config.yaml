@@ -1,0 +1,77 @@
+# Local Agent Framework - Default Configuration
+# Optimized for 6GB GPU VRAM
+
+model:
+  # Primary model: DeepSeek Coder 6.7B (best coding model at this size)
+  # Download: lagent download-model
+  model_name: deepseek-coder-6.7b-instruct.Q4_K_M.gguf
+  model_repo: TheBloke/deepseek-coder-6.7B-instruct-GGUF
+
+  # GPU layer offloading for 6GB VRAM
+  # DeepSeek 6.7B has 32 transformer layers
+  # 28 layers on GPU = ~4.5GB VRAM (safe for 6GB)
+  # Reduce to 20-24 if you get CUDA out-of-memory errors
+  n_gpu_layers: 28
+
+  # Context window (4096 = good for most code tasks, uses ~1GB VRAM)
+  n_ctx: 4096
+  n_batch: 512        # Larger = faster prompt processing, more VRAM
+  max_tokens: 2048    # Max response length
+
+  # Sampling (low temperature = more deterministic code)
+  temperature: 0.1
+  top_p: 0.9
+  repeat_penalty: 1.1
+
+  # CPU fallback threads (for non-GPU layers)
+  n_threads: 8
+  verbose: false
+  use_mmap: true      # Efficient memory mapping
+  use_mlock: false    # Set true if you have enough RAM and want to pin model
+
+# Embedding model (runs on CPU to save GPU for LLM)
+embedding:
+  model_name: BAAI/bge-small-en-v1.5  # 133MB, excellent quality
+  device: cpu
+  batch_size: 32
+  max_seq_length: 512
+  normalize_embeddings: true
+
+# RAG / Vector DB settings
+rag:
+  # collection_name: change this per-project
+  collection_name: codebase
+  chunk_size: 1000    # Characters per chunk
+  chunk_overlap: 150  # Overlap between chunks for context continuity
+  top_k: 5            # Number of chunks to retrieve per query
+  min_relevance_score: 0.3  # Minimum cosine similarity (0-1)
+
+# Agent system settings
+agents:
+  max_iterations: 5     # Max steps before forcing completion
+  agent_timeout: 120    # Seconds per agent call
+  enable_code_execution: false  # SAFETY: disable unless you trust the code
+  enable_file_write: false      # SAFETY: disable file modification by default
+  active_agents:
+    - orchestrator
+    - coder
+    - reviewer
+    - debugger
+    - doc
+    - rag
+
+# ============================================================
+# ALTERNATIVE MODEL CONFIGURATIONS
+# ============================================================
+#
+# For faster responses (lighter model):
+#   model_name: phi-3-mini-4k-instruct-q4.gguf
+#   n_gpu_layers: 20
+#
+# For maximum quality (needs 8GB+ VRAM):
+#   model_name: codellama-13b-instruct.Q4_K_M.gguf
+#   n_gpu_layers: 40
+#
+# CPU-only mode (no GPU):
+#   n_gpu_layers: 0
+#   n_threads: 12
