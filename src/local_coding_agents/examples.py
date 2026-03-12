@@ -7,8 +7,8 @@ This script demonstrates the framework's capabilities.
 Run this AFTER downloading a model with: lagent download-model
 """
 
-from local_agent_framework import AgentOrchestrator, RAGPipeline
-from local_agent_framework.config.settings import Settings, ModelConfig
+from local_coding_agents import AgentOrchestrator, RAGPipeline
+from local_coding_agents.config.settings import Settings, ModelConfig
 
 
 def example_basic():
@@ -16,15 +16,15 @@ def example_basic():
     print("=" * 60)
     print("Example 1: Basic Code Generation")
     print("=" * 60)
-    
+
     orchestrator = AgentOrchestrator(verbose=True)
-    
+
     result = orchestrator.run(
         request="Write a Python function that implements an LRU cache using OrderedDict",
         language="python",
         use_rag=False,
     )
-    
+
     print(f"\nGenerated {len(result.code_blocks)} code block(s)")
     return result
 
@@ -34,14 +34,14 @@ def example_with_rag():
     print("=" * 60)
     print("Example 2: RAG-Enhanced Generation")
     print("=" * 60)
-    
+
     # Index current directory
     rag = RAGPipeline()
     stats = rag.index_directory(".", exclude_dirs=[".git", "__pycache__", "venv"])
     print(f"Indexed: {stats}")
-    
+
     orchestrator = AgentOrchestrator(rag=rag, verbose=True)
-    
+
     result = orchestrator.run(
         request="Based on the existing codebase, add a new agent called TestAgent that generates unit tests",
         language="python",
@@ -55,9 +55,9 @@ def example_debug():
     print("=" * 60)
     print("Example 3: Debug an Error")
     print("=" * 60)
-    
+
     orchestrator = AgentOrchestrator(verbose=True)
-    
+
     buggy_code = """
 def process_items(items):
     result = []
@@ -69,7 +69,7 @@ def process_items(items):
 # IndexError: list index out of range
 process_items(["hello", "world"])
 """
-    
+
     result = orchestrator.run(
         request=f"Fix this bug:\n{buggy_code}",
         language="python",
@@ -83,18 +83,20 @@ def example_multi_step_pipeline():
     print("=" * 60)
     print("Example 4: Custom Pipeline (Code → Review → Docs)")
     print("=" * 60)
-    
+
     orchestrator = AgentOrchestrator(verbose=True)
-    
+
     results = orchestrator.run_pipeline(
         request="Create a Python class for a thread-safe queue with priority support",
         steps=["coder", "reviewer", "doc"],
         language="python",
     )
-    
+
     for i, r in enumerate(results):
-        print(f"\nStep {i+1} ({r.agent_name}): {len(r.content)} chars, success={r.success}")
-    
+        print(
+            f"\nStep {i + 1} ({r.agent_name}): {len(r.content)} chars, success={r.success}"
+        )
+
     return results
 
 
@@ -103,23 +105,22 @@ def example_custom_model():
     print("=" * 60)
     print("Example 5: Custom Model Config")
     print("=" * 60)
-    
+
     settings = Settings()
     settings.model.model_name = "phi-3-mini-4k-instruct-q4.gguf"
     settings.model.n_gpu_layers = 20  # Fewer layers for smaller model
     settings.model.max_tokens = 1024
-    
+
     orchestrator = AgentOrchestrator(settings=settings, auto_review=False)
     result = orchestrator.run(
-        "Write a simple HTTP health check endpoint in Python",
-        use_rag=False
+        "Write a simple HTTP health check endpoint in Python", use_rag=False
     )
     return result
 
 
 if __name__ == "__main__":
     import sys
-    
+
     examples = {
         "1": ("Basic code generation", example_basic),
         "2": ("RAG-enhanced generation", example_with_rag),
@@ -127,7 +128,7 @@ if __name__ == "__main__":
         "4": ("Multi-step pipeline", example_multi_step_pipeline),
         "5": ("Custom model config", example_custom_model),
     }
-    
+
     if len(sys.argv) > 1:
         ex = sys.argv[1]
         if ex in examples:

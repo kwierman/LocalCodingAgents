@@ -1,7 +1,20 @@
 [project]
-name = "localcodingagents"
+name = "local_coding_agents"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "loguru",
+    "rich",
+    "pyyaml",
+    "python-dotenv",
+    "typer",
+    "pytest",
+    "chromadb",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]

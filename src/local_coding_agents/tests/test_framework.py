@@ -5,14 +5,16 @@ Run: pytest tests/ -v
 """
 
 import pytest
+import numpy as np
 from unittest.mock import MagicMock, patch
-from local_agent_framework.config.settings import Settings
-from local_agent_framework.rag.pipeline import RAGPipeline, CodeAwareChunker
-from local_agent_framework.agents.base import AgentTask, AgentResult
-from local_agent_framework.agents.orchestrator import AgentOrchestrator
+from local_coding_agents.config.settings import Settings
+from local_coding_agents.rag.pipeline import RAGPipeline, CodeAwareChunker
+from local_coding_agents.agents.base import AgentTask, AgentResult
+from local_coding_agents.agents.orchestrator import AgentOrchestrator
 
 
 # ── Config Tests ─────────────────────────────────────────────
+
 
 class TestSettings:
     def test_default_settings(self):
@@ -37,6 +39,7 @@ class TestSettings:
 
 
 # ── Chunker Tests ─────────────────────────────────────────────
+
 
 class TestCodeAwareChunker:
     def test_chunk_python(self):
@@ -74,26 +77,27 @@ class MyClass:
 
 # ── RAG Tests ─────────────────────────────────────────────────
 
+
 class TestRAGPipeline:
     @pytest.fixture
     def rag(self, tmp_path):
         settings = Settings()
         settings.rag.vector_db_path = str(tmp_path / "vectordb")
         settings.rag.collection_name = "test"
-        
+
         rag = RAGPipeline(settings)
-        
+
         # Mock embedder
         mock_embedder = MagicMock()
-        mock_embedder.encode.return_value = [[0.1] * 384]  # 384-dim vectors
+        mock_embedder.encode.return_value = np.array([[0.1] * 384])  # 384-dim vectors
         rag._embedder = mock_embedder
-        
+
         return rag
 
     def test_index_file(self, rag, tmp_path):
         test_file = tmp_path / "test.py"
         test_file.write_text("def hello():\n    return 'world'\n")
-        
+
         n = rag.index_file(str(test_file))
         assert n >= 1
 
@@ -103,7 +107,11 @@ class TestRAGPipeline:
 
     def test_format_context_with_results(self, rag):
         results = [
-            {"content": "def foo(): pass", "metadata": {"file_name": "test.py", "file_ext": ".py"}, "score": 0.9},
+            {
+                "content": "def foo(): pass",
+                "metadata": {"file_name": "test.py", "file_ext": ".py"},
+                "score": 0.9,
+            },
         ]
         ctx = rag.format_context(results)
         assert "test.py" in ctx
@@ -117,20 +125,23 @@ class TestRAGPipeline:
 
 # ── Agent Tests ───────────────────────────────────────────────
 
+
 class TestAgentRouting:
     @pytest.fixture
     def orchestrator(self):
         # Mock model loader to avoid loading real model
         mock_loader = MagicMock()
-        mock_loader.generate.return_value = "Mock response\n```python\nprint('hello')\n```"
-        
+        mock_loader.generate.return_value = (
+            "Mock response\n```python\nprint('hello')\n```"
+        )
+
         orch = AgentOrchestrator(rag=None, verbose=False)
         orch.model_loader = mock_loader
-        
+
         # Patch all agents to use mock loader
         for agent in orch._agents.values():
             agent.model_loader = mock_loader
-        
+
         return orch
 
     def test_route_debug(self, orchestrator):
@@ -167,6 +178,7 @@ class TestAgentRouting:
 
 
 # ── Integration-style test ────────────────────────────────────
+
 
 class TestAgentTask:
     def test_task_creation(self):
